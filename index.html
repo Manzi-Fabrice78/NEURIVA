@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101a35"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap"><title>NEURIVA: Intelligence Beyond Boundaries</title>
+<link rel="stylesheet" href="/style.css">
+{% macro form(action, id="") %}<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="id" value="{{ id }}">{{ caller() }}</form>{% endmacro %}
+<body class="{{ page }}">
+<header><a class="brand" href="/">NEURIVA</a>
+{% call form("lang") %}<select name="lang" aria-label="Language">{% for k, v in langs.items() %}<option value="{{ k }}" {% if k == lang %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><button>OK</button>{% endcall %}
+</header>
+<nav>{% for p, label in nav %}<a href="/{{ p }}" {% if p == page %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<main>
+<h1>{% if page == "home" %}Intelligence Beyond Boundaries{% elif page == "admin" %}Admin{% else %}{{ dict(nav)[page] }}{% endif %}</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+
+{% if page == "home" %}
+<section class="hero"><div><p class="lead">Understand the Brain. Empower Humanity.</p>
+<p>Look up brain topics, turn your own notes into a study plan, and remember them with spaced review.</p>
+<p><a class="cta" href="/assistant">Explore brain topics</a> <a class="cta ghost" href="/learn">Build a study plan</a></p>
+{% if user %}<p>Sessions left: {{ plans|rejectattr("confidence")|list|length }}. Cards due: {{ cards|selectattr("archived", "equalto", 0)|selectattr("due", "le", today)|list|length }}.</p>{% endif %}</div>
+<svg viewBox="0 0 320 260" aria-hidden="true"><path class="links" d="M40 130 100 60 170 100 240 40 285 120 220 170 170 100 120 180 40 130M100 60 120 180 190 230 220 170M240 40 220 170M285 120 190 230"/>
+<g class="nodes"><circle cx="40" cy="130" r="7"/><circle cx="100" cy="60" r="10"/><circle cx="170" cy="100" r="15"/><circle cx="240" cy="40" r="8"/><circle cx="285" cy="120" r="10"/><circle cx="220" cy="170" r="12"/><circle cx="120" cy="180" r="9"/><circle cx="190" cy="230" r="7"/></g></svg></section>
+<ul class="modules">{% for slug, text in [("learn", "Plans from your own notes, with a question before every answer."), ("memory", "Flashcards that return when it is time to review."), ("neuro", "Plain-language pages with sources."), ("family", "Prepare for a visit to a health professional."), ("research", "Search published studies on PubMed."), ("knowledge", "Browse and search starter articles.")] %}
+<li><a href="/{{ slug }}"><h2>{{ dict(nav)[slug] }}</h2><p>{{ text }}</p></a></li>{% endfor %}</ul>
+
+{% elif page == "assistant" %}
+<p>A small neuroscience AI. Write in English. Questions it does not know are searched on Wikipedia. After an answer, type "more", "quiz me" or "show answer". It can be wrong.</p>
+{% call form("ask") %}<label>Your message<input name="text" maxlength="300" required autofocus></label><button>Send</button>{% endcall %}
+{% if answer %}<article aria-live="polite"><p><strong>You:</strong> {{ asked }}</p><p class="text"><strong>NEURIVA:</strong> {{ answer }}</p>{% if source %}<p><a href="{{ source }}">Read more from the source</a></p>{% endif %}</article>{% endif %}
+
+{% elif page in ["learn", "memory"] and not user %}
+<p><a href="/settings">Sign in</a> to use this page.</p>
+
+{% elif page == "learn" %}
+{% call form("plan") %}<label>Topic<input name="topic" required></label><label>Key points, one per line, as: question | answer<textarea name="points" required></textarea></label><button>Create plan</button>{% endcall %}
+{% for topic, items in plans|groupby("topic") %}<h2>{{ topic }}</h2>
+{% for s in items %}<details><summary>{{ s.day }}: {{ s.title }} {% if s.confidence %}(completed, confidence {{ s.confidence }}){% endif %}</summary>
+<p>Answer first: {{ s.question }}</p><details><summary>Show answer</summary><p>{{ s.answer }}</p></details>
+{% call form("complete", s.id) %}<select name="confidence" aria-label="Confidence"><option>low</option><option>medium</option><option>high</option></select><button>Mark complete</button>{% endcall %}</details>{% endfor %}
+{% call form("delete_plan") %}<input type="hidden" name="topic" value="{{ topic }}"><button>Delete plan</button>{% endcall %}{% endfor %}
+
+{% elif page == "memory" %}
+<p>A small AI model estimates your chance of remembering each card and learns from your answers. It is a study suggestion, not a medical test.</p>
+{% if score.n %}<p>Predictions checked: {{ score.n }}. Brier score: {{ "%.2f"|format(score.brier) }} (0 is perfect, always guessing 50% scores 0.25).</p>{% endif %}
+{% call form("add_card") %}<label>Question<input name="front" required></label><label>Answer<input name="back" required></label><button>Add card</button>{% endcall %}
+{% for c in cards %}<details><summary>{{ c.front }} ({% if c.archived %}archived{% elif c.due <= today %}due now{% else %}next {{ c.due }}{% endif %})</summary><p>{{ c.back }}</p>
+{% if memory[c.id] %}<p>Estimated recall today: {{ memory[c.id].now }}%. Forecast for the 30 days after your last review:</p>
+<svg class="curve" viewBox="0 0 300 100" role="img" aria-label="Forgetting curve"><line x1="0" y1="20" x2="300" y2="20"/><polyline points="{{ memory[c.id].curve }}"/></svg>{% endif %}
+{% if not c.archived %}{% call form("forgot", c.id) %}<button>Forgot</button>{% endcall %}{% call form("remembered", c.id) %}<button>Remembered</button>{% endcall %}{% endif %}
+{% call form("edit_card", c.id) %}<input name="front" value="{{ c.front }}" aria-label="Question"><input name="back" value="{{ c.back }}" aria-label="Answer"><button>Save changes</button>{% endcall %}
+{% call form("archive", c.id) %}<button>{{ "Restore" if c.archived else "Archive" }}</button>{% endcall %}{% call form("delete_card", c.id) %}<button>Delete card</button>{% endcall %}</details>{% endfor %}
+
+{% elif page in ["neuro", "knowledge"] %}
+{% if page == "knowledge" %}<form><label>Search articles<input name="find" value="{{ term }}"></label><button>Search</button></form>{% endif %}
+{% for a in articles if page == "knowledge" or a.cat == "Neurological education" %}<details><summary>{{ a.title }}</summary><p>{{ a.body }}</p><p><a href="{{ a.url }}">Source</a>. Not yet reviewed by a qualified person.</p></details>{% else %}<p>No articles found.</p>{% endfor %}
+
+{% elif page == "family" %}
+<p>Listen patiently, speak to the person directly and ask what help they want. Do not restrain or medicate anyone on your own.</p>
+<h2>Before an appointment</h2><ul><li>Write down what changed, when it started and how often it happens.</li><li>Bring previous records and a list of current medicines.</li><li>Ask: What could this mean? What are the next steps? When should we seek urgent help?</li></ul>
+
+{% elif page == "research" %}
+{% call form("search") %}<label>Topic or keywords<input name="term" required></label><label>From year<input name="year" type="number"></label><button>Search PubMed</button>{% endcall %}
+{% if link %}<p><a href="{{ link }}">Open on PubMed</a></p>{% endif %}
+{% for r in results or [] %}<h2><a href="https://pubmed.ncbi.nlm.nih.gov/{{ r.uid }}/">{{ r.title }}</a></h2><p>{{ r.fulljournalname }}, {{ r.pubdate }}</p>{% endfor %}
+
+{% elif page == "settings" %}
+<p>We store your username, a password hash, study plans and flashcards. Assistant chats are not saved. Research searches are sent to PubMed. Assistant questions it cannot answer are sent to Wikipedia. Anonymous daily usage counts are kept.</p>
+{% if user %}<details><summary>Export my data</summary><pre>{% for row in plans %}{{ dict(row)|tojson }}
+{% endfor %}{% for row in cards %}{{ dict(row)|tojson }}
+{% endfor %}</pre></details>
+{% call form("logout") %}<button>Sign out</button>{% endcall %}
+{% call form("delete_account") %}<label><input type="checkbox" required> Delete my account permanently</label><button>Delete account</button>{% endcall %}
+{% else %}{% for a, label in [("login", "Sign in"), ("register", "Create account")] %}<h2>{{ label }}</h2>{% call form(a) %}<label>Username (not your real name)<input name="name" required></label><label>Password<input name="password" type="password" minlength="8" required></label><button>{{ label }}</button>{% endcall %}{% endfor %}{% endif %}
+
+{% elif page == "admin" %}
+{% if not session.admin %}{% call form("admin") %}<label>Admin password<input name="password" type="password" required></label><button>Sign in</button>{% endcall %}
+{% else %}<h2>Usage</h2>{% for s in stats %}<p>{{ s.name }}: {{ s.n }}</p>{% endfor %}
+<h2>Add article</h2>{% call form("save_article") %}<label>Category<select name="cat"><option>Brain basics</option><option>Neurological education</option></select></label><label>Title<input name="title" required></label><label>Text<textarea name="body" required></textarea></label><label>Source link<input name="url" type="url" required></label><button>Add article</button>{% endcall %}
+{% for a in articles %}{% call form("delete_article", a.id) %}{{ a.title }} <button>Delete</button>{% endcall %}{% endfor %}{% endif %}
+{% endif %}
+</main>
+<footer>
+<p>NEURIVA provides educational information, not medical diagnosis or treatment. For personal medical concerns, speak with a qualified healthcare professional.</p>
+<p>NEURIVA is not an emergency service. If someone may be in immediate danger, contact local emergency services or seek immediate in-person help.</p>
+<p>Do not type names or health details.</p>
+</footer>
+</body>
+</html>

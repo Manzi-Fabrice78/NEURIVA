@@ -1,0 +1,50 @@
+neuron: a nerve cell that passes signals
+synapse: the junction where a neuron passes a signal to another cell
+axon: the long fibre that carries a signal away from a neuron
+dendrite: a branch of a neuron that receives signals
+soma: the cell body of a neuron
+cerebrum: the largest part of the brain
+cerebellum: the part that helps coordinate movement and balance
+cortex: the outer layer of an organ, such as the brain
+hippocampus: a structure important for forming memories
+amygdala: a structure involved in emotions such as fear
+thalamus: a relay centre for most sensory signals
+hypothalamus: a region that helps regulate hunger, temperature and sleep
+brainstem: the part linking the brain to the spinal cord
+medulla: the lower brainstem, which helps control breathing and heart rate
+pons: a brainstem region linking parts of the brain
+midbrain: the upper brainstem, involved in movement, vision and hearing
+basal ganglia: deep groups of neurons involved in movement and habits
+pituitary gland: a small gland that releases hormones
+pineal gland: a small gland that releases melatonin
+ventricle: a fluid-filled space in the brain
+meninges: protective layers around the brain and spinal cord
+gyrus: a ridge on the surface of the brain
+sulcus: a groove on the surface of the brain
+grey matter: tissue rich in neuron cell bodies
+white matter: tissue made largely of insulated nerve fibres
+myelin: a fatty covering that speeds up nerve signals
+neurotransmitter: a chemical messenger released by a neuron
+receptor: a molecule or cell part that responds to a signal
+dopamine: a neurotransmitter involved in movement, motivation and reward learning
+serotonin: a messenger involved in mood, sleep and digestion
+glutamate: the main excitatory neurotransmitter in the brain
+gaba: the main inhibitory neurotransmitter in the adult brain
+acetylcholine: a neurotransmitter involved in muscle action and attention
+endorphin: a natural chemical that can reduce the feeling of pain
+melatonin: a hormone that helps time sleep
+cortisol: a hormone involved in the response to stress
+adrenaline: a hormone that prepares the body for quick action
+astrocyte: a star-shaped glial cell that supports neurons
+microglia: immune cells of the brain and spinal cord
+neurogenesis: the formation of new neurons
+plasticity: the ability of the brain to change its connections
+cognition: the mental processes of knowing, thinking and remembering
+perception: the way the brain interprets information from the senses
+sensation: the detection of information by the senses
+motivation: what starts and guides behaviour towards a goal
+aphasia: difficulty with language caused by brain damage
+amnesia: loss of memory
+seizure: a burst of unusual electrical activity in the brain
+migraine: a condition causing attacks of headache, often with nausea or light sensitivity
+neurologist: a doctor who specialises in the nervous system
