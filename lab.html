@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEURIVA Brain Lab</title><link rel="stylesheet" href="/style.css">
+<header><a class="brand" href="/">NEURIVA</a></header>
+<main>
+<h1>Brain Lab</h1>
+<p>Three classic experiments to try. They are learning activities, not medical or intelligence tests. Scores change with sleep, practice and your device.</p>
+{% if not user %}<p><a href="/settings">Sign in</a> to keep your results.</p>{% endif %}
+<article><h2>Reaction time</h2><p>Tap Start, wait for “TAP NOW”, then tap. Five rounds.</p>
+<button id="react" class="pad">Start</button></article>
+<article><h2>Stroop test</h2><p>Choose the <strong>ink colour</strong>, not the word. Twelve rounds.</p>
+<p id="word" class="big">Ready?</p><div id="colors"></div><button id="stroop">Start</button></article>
+<article><h2>Memory span</h2><p>Remember the digits, then type them. Each correct answer adds one digit.</p>
+<p id="digits" class="big">Ready?</p><input id="guess" inputmode="numeric" aria-label="Digits you saw" disabled><button id="span">Start</button></article>
+<p id="status" role="status"></p>
+
+<h2>Your dashboard</h2>
+{% for key, info in tests.items() %}<article><h2>{{ info.name }}</h2>
+{% set d = data[key] %}{% if d.scores %}
+<p>Attempts: {{ d.scores|length }}. Best: {{ d.best }} {{ info.unit }}. Average: {{ d.average }} {{ info.unit }}.</p>
+<svg class="curve" viewBox="0 0 300 100" role="img" aria-label="Last ten results">{% for h in d.bars %}<rect x="{{ loop.index0 * 30 + 4 }}" y="{{ 100 - h }}" width="22" height="{{ h }}"/>{% endfor %}</svg>
+{% else %}<p>No results yet.</p>{% endif %}<p>{{ info.about }}</p></article>{% endfor %}
+</main>
+<footer><p>NEURIVA provides educational information, not medical diagnosis or treatment.</p></footer>
+<script>
+const $ = id => document.getElementById(id);
+const rand = n => Math.floor(Math.random() * n);
+async function save(test, score, message) {
+  $("status").textContent = message;
+  {% if user %}
+  const r = await fetch("/lab/save", {method: "POST", body: new URLSearchParams({csrf: "{{ session.csrf }}", test, score})});
+  $("status").textContent += r.ok ? " Saved. Reload to update the dashboard." : " Not saved.";
+  {% endif %}
+}
+// Reaction time
+let times = [], timer, shown = 0, state = "idle";
+$("react").onclick = () => {
+  const b = $("react");
+  if (state === "wait") { clearTimeout(timer); state = "idle"; b.textContent = "Too soon. Tap to try again"; return; }
+  if (state === "go") {
+    times.push(performance.now() - shown); b.classList.remove("go"); state = "idle";
+    if (times.length === 5) {
+      const ms = Math.round(times.reduce((a, c) => a + c) / 5); times = []; b.textContent = "Start";
+      save("reaction", ms, `Average reaction: ${ms} ms.`);
+    } else b.textContent = `Round ${times.length} done. Tap for the next`;
+    return;
+  }
+  state = "wait"; b.textContent = "Wait…";
+  timer = setTimeout(() => { state = "go"; shown = performance.now(); b.textContent = "TAP NOW"; b.classList.add("go"); }, 1500 + rand(2500));
+};
+// Stroop: compare matching and clashing rounds
+const inks = {Red: "#c62828", Blue: "#1d62c4", Green: "#1b7f3b", Purple: "#6a35c9"};
+const names = Object.keys(inks);
+let round = 0, ink, match, begin, correct, sums;
+function next() {
+  match = round % 2 === 0; ink = names[rand(4)];
+  const word = match ? ink : names.filter(n => n !== ink)[rand(3)];
+  $("word").textContent = word.toUpperCase(); $("word").style.color = inks[ink]; begin = performance.now();
+}
+for (const name of names) {
+  const b = document.createElement("button"); b.textContent = name; $("colors").append(b);
+  b.onclick = () => {
+    if (!ink) return;
+    if (name === ink) { correct[+match]++; sums[+match] += performance.now() - begin; }
+    if (++round < 12) return next();
+    ink = null; $("word").textContent = "Done";
+    if (correct[0] < 4 || correct[1] < 4) { $("status").textContent = "Too many mistakes to compare. Try again."; return; }
+    const effect = Math.round(sums[0] / correct[0] - sums[1] / correct[1]);
+    save("stroop", effect, `Correct: ${correct[0] + correct[1]}/12. Clashing words changed your time by ${effect} ms.`);
+  };
+}
+$("stroop").onclick = () => { round = 0; correct = [0, 0]; sums = [0, 0]; next(); };
+// Memory span
+let digits = "", length = 3;
+function show() {
+  digits = Array.from({length}, () => rand(10)).join("");
+  $("guess").disabled = true; $("guess").value = ""; $("span").disabled = true; $("digits").textContent = digits;
+  setTimeout(() => { $("digits").textContent = "Type the digits"; $("guess").disabled = false; $("span").disabled = false; $("span").textContent = "Check"; $("guess").focus(); }, 800 * length);
+}
+$("span").onclick = () => {
+  if ($("guess").disabled) { length = 3; return show(); }
+  if ($("guess").value === digits && length < 15) { length++; return show(); }
+  const score = $("guess").value === digits ? length : length - 1;
+  $("guess").disabled = true; $("span").textContent = "Start"; $("digits").textContent = "The digits were " + digits;
+  save("span", score, `Your span this time: ${score} digits.`);
+};
+</script></html>

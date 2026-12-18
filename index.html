@@ -8,7 +8,7 @@
 <header><a class="brand" href="/">NEURIVA</a>
 {% call form("lang") %}<select name="lang" aria-label="Language">{% for k, v in langs.items() %}<option value="{{ k }}" {% if k == lang %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><button>OK</button>{% endcall %}
 </header>
-<nav>{% for p, label in nav %}<a href="/{{ p }}" {% if p == page %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<nav>{% for p, label in nav %}<a href="/{{ p }}" {% if p == page %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}<a href="/lab">Brain Lab</a></nav>
 <main>
 <h1>{% if page == "home" %}Intelligence Beyond Boundaries{% elif page == "admin" %}Admin{% else %}{{ dict(nav)[page] }}{% endif %}</h1>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
@@ -53,7 +53,7 @@
 
 {% elif page in ["neuro", "knowledge"] %}
 {% if page == "knowledge" %}<form><label>Search articles<input name="find" value="{{ term }}"></label><button>Search</button></form>{% endif %}
-{% for a in articles if page == "knowledge" or a.cat == "Neurological education" %}<details><summary>{{ a.title }}</summary><p>{{ a.body }}</p><p><a href="{{ a.url }}">Source</a>. Not yet reviewed by a qualified person.</p></details>{% else %}<p>No articles found.</p>{% endfor %}
+{% for a in articles if page == "knowledge" or a.cat == "Neurological education" %}<details><summary>{{ a.title }}</summary><p>{{ a.body }}</p><p>{% if a.url %}<a href="{{ a.url }}">Source</a>. {% endif %}Not yet reviewed by a qualified person.</p></details>{% else %}<p>No articles found.</p>{% endfor %}
 
 {% elif page == "family" %}
 <p>Listen patiently, speak to the person directly and ask what help they want. Do not restrain or medicate anyone on your own.</p>

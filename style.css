@@ -43,3 +43,8 @@ footer { padding: 1.5rem max(1rem, calc((100% - 66rem) / 2)); background: #fff; 
 .curve { width: 100%; height: 7rem; background: var(--mist); }
 .curve polyline { fill: none; stroke: var(--violet); stroke-width: 2; }
 .curve line { stroke: var(--blue); stroke-dasharray: 4; }
+.pad { width: 100%; min-height: 9rem; font-size: 1.4rem; touch-action: manipulation; }
+.pad.go { background: #1b7f3b; }
+.big { font: 700 2.2rem Sora, system-ui, sans-serif; text-align: center; overflow-wrap: anywhere; }
+#colors button { min-width: 6rem; }
+.curve rect { fill: var(--violet); }

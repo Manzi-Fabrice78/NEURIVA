@@ -49,12 +49,18 @@ def init():
         CREATE TABLE IF NOT EXISTS articles(id INTEGER PRIMARY KEY, cat TEXT, title TEXT, body TEXT, url TEXT);
         CREATE TABLE IF NOT EXISTS models(user INTEGER PRIMARY KEY REFERENCES users ON DELETE CASCADE, w TEXT);
         CREATE TABLE IF NOT EXISTS preds(user INTEGER REFERENCES users ON DELETE CASCADE, p REAL, y INTEGER);
+        CREATE TABLE IF NOT EXISTS results(user INTEGER REFERENCES users ON DELETE CASCADE, test TEXT, score INTEGER, day TEXT);
         CREATE TABLE IF NOT EXISTS events(name TEXT, day TEXT);""")
         for column in ("last TEXT", "ok INTEGER DEFAULT 0", "fail INTEGER DEFAULT 0"):
             try: c.execute(f"ALTER TABLE cards ADD COLUMN {column}")
             except sqlite3.OperationalError: pass  # column already exists
         if not c.execute("SELECT 1 FROM articles").fetchone():
             c.executemany("INSERT INTO articles(cat,title,body,url) VALUES(?,?,?,?)", SEED)
+        with open("knowledge.txt", encoding="utf-8") as file:
+            for line in file:
+                cat, title, body = (part.strip() for part in line.split("|", 2))
+                if not c.execute("SELECT 1 FROM articles WHERE title=?", (title,)).fetchone():
+                    c.execute("INSERT INTO articles(cat,title,body,url) VALUES(?,?,?,'')", (cat, title, body))
 
 def q(sql, *args):
     with db() as c:
@@ -193,6 +199,35 @@ def view(page):
         cards=q("SELECT * FROM cards WHERE user=? ORDER BY due", user),
         articles=q("SELECT * FROM articles WHERE title||body||cat LIKE ?", f"%{term}%"),
         stats=q("SELECT name, COUNT(*) n FROM events GROUP BY name") if session.get("admin") else [], **ctx)
+
+TESTS = {
+    "reaction": {"name": "Reaction time", "unit": "ms", "low": 80, "high": 3000, "best": min, "about": "Lower is faster. Your screen and touch delay are included."},
+    "stroop": {"name": "Stroop effect", "unit": "ms", "low": -3000, "high": 5000, "best": min, "about": "Extra time on clashing words. A smaller number means less interference this time."},
+    "span": {"name": "Memory span", "unit": "digits", "low": 0, "high": 15, "best": max, "about": "The longest sequence you recalled. Chunking digits can help."},
+}
+
+@app.get("/lab")
+def lab():
+    user = session.get("user")
+    session.setdefault("csrf", secrets.token_hex(16))
+    data = {}
+    for key, info in TESTS.items():
+        scores = [r["score"] for r in q("SELECT score FROM results WHERE user=? AND test=? ORDER BY rowid", user, key)]
+        top = max([abs(s) for s in scores] + [1])
+        data[key] = {"scores": scores, "bars": [round(95 * max(s, 0) / top) for s in scores[-10:]],
+                     "best": info["best"](scores) if scores else None,
+                     "average": round(sum(scores) / len(scores)) if scores else None}
+    return render_template("lab.html", user=user, tests=TESTS, data=data)
+
+@app.post("/lab/save")
+def save_result():
+    user, f = session.get("user"), request.form
+    if not secrets.compare_digest(f.get("csrf", "").encode(), session.get("csrf", "-").encode()): abort(400)
+    if not user: abort(403)
+    test, score = f.get("test"), f.get("score", type=int)
+    if test not in TESTS or score is None or not TESTS[test]["low"] <= score <= TESTS[test]["high"]: abort(400)
+    q("INSERT INTO results VALUES(?,?,?,?)", user, test, score, str(date.today()))
+    return {"ok": True}
 
 @app.get("/style.css")
 def css():
